@@ -1,0 +1,229 @@
+.TH CCAT 1 "2026-12-21" "ccat 0.4.0" "User Commands"
+.SH NAME
+ccat \- concatenate files with syntax highlighting
+.SH SYNOPSIS
+.B ccat
+[\fIOPTION\fR]... [\fIFILE\fR]...
+.SH DESCRIPTION
+.B ccat
+writes the contents of each
+.IR FILE
+to standard output, in the same way as
+.BR cat (1),
+but highlights source code when color output is enabled.
+With no
+.IR FILE ,
+or when
+.I FILE
+is
+.BR \- ,
+standard input is read.
+.PP
+The language is detected from the file extension, from a known exact filename
+such as
+.BR Makefile ,
+or from a
+.B #!
+shebang line.
+Use
+.B \-\-lang
+to force a language.
+Color is enabled automatically when standard output is a terminal and is
+disabled when output is redirected.
+.PP
+When color is disabled, output is byte-for-byte identical to
+.BR cat (1).
+Binary files are passed through without highlighting.
+.SH OPTIONS
+.SS "cat options"
+.TP
+.BR \-A ", " \-\-show\-all
+Equivalent to
+.BR \-vET .
+.TP
+.BR \-b ", " \-\-number\-nonblank
+Number nonempty output lines, overriding
+.BR \-n .
+.TP
+.B \-e
+Equivalent to
+.BR \-vE .
+.TP
+.BR \-E ", " \-\-show\-ends
+Display
+.B $
+or
+.B ^M$
+at the end of each line.
+A CRLF sequence is shown as
+.BR ^M$ .
+.TP
+.BR \-n ", " \-\-number
+Number all output lines.
+.TP
+.BR \-s ", " \-\-squeeze\-blank
+Suppress repeated empty output lines.
+.TP
+.B \-t
+Equivalent to
+.BR \-vT .
+.TP
+.BR \-T ", " \-\-show\-tabs
+Display TAB characters as
+.BR ^I .
+.TP
+.B \-u
+Ignored; accepted for compatibility.
+.TP
+.BR \-v ", " \-\-show\-nonprinting
+Use
+.B ^
+and
+.B M\-
+notation for nonprinting characters, except for LFD and TAB.
+.SS "ccat options"
+.TP
+.B \-\-color[=\fIWHEN\fR]
+Control color output.
+.I WHEN
+is
+.BR auto
+(the default: color only when standard output is a terminal),
+.BR always ,
+or
+.BR never .
+Using
+.B \-\-color
+without a value is equivalent to
+.BR \-\-color=always .
+.TP
+.B \-\-no\-color
+Equivalent to
+.BR \-\-color=never .
+.TP
+.B \-\-theme \fINAME\fR
+Select a highlight theme.
+The default is
+.BR ccat
+(also available as
+.BR default ),
+or the value of
+.BR CCAT_THEME .
+.TP
+.B \-\-ansi256
+Use 256-color SGR escapes instead of 24-bit truecolor.
+.TP
+.B \-\-lang \fINAME\fR
+Force a language instead of detecting it.
+Use
+.B none
+to disable highlighting.
+.B \-\-language
+is an alias.
+.TP
+.B \-\-list\-themes
+List available themes and exit.
+.TP
+.B \-\-list\-langs
+List available languages and exit.
+.TP
+.BR \-h ", " \-\-help
+Display help and exit.
+.TP
+.BR \-V ", " \-\-version
+Display version information and exit.
+.SH LANGUAGES
+.nf
+c            .c .h
+cpp          .cpp .cc .cxx .c++ .hpp .hh .hxx .h++
+python       .py .pyw .pyi
+javascript   .js .mjs .cjs .jsx
+typescript   .ts .tsx .mts .cts
+json         .json .jsonc
+rust         .rs
+go           .go
+shell        .sh .bash .zsh .ksh, shell dotfiles
+java         .java
+ruby         .rb .rake .gemspec, Rakefile, Gemfile
+html/xml     .html .htm .xml .svg .xhtml
+css          .css .scss .less
+yaml         .yaml .yml
+toml         .toml
+makefile     .mk .mak, Makefile, GNUmakefile
+markdown     .md .markdown .mkd
+sql          .sql
+.fi
+.PP
+Unknown extensions pass through unhighlighted.
+.SH THEMES
+default (alias ccat), monokai, dracula, gruvbox, nord, solarized\-dark,
+solarized\-light, github, catppuccin, minimal.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set to a nonempty value, disables automatic color when
+.B \-\-color=auto
+is in effect.
+An explicit
+.B \-\-color=always
+still enables color.
+.TP
+.B CCAT_THEME
+Default theme name, overridden by
+.BR \-\-theme .
+.TP
+.B CCAT_THREADS
+Maximum worker threads used when highlighting large regular files.
+The default uses the available CPUs (up to 16).
+Set to
+.B 1
+to disable parallel highlighting.
+.SH "EXIT STATUS"
+.TP
+.B 0
+Successful execution.
+.TP
+.B 1
+A file could not be opened or read, a write error occurred, or an option,
+theme, or language was invalid.
+.SH EXAMPLES
+.nf
+ccat \-n \-\-theme dracula src/main.c
+ccat \-\-color=always file.py | less \-R
+ccat \-\-lang python < script
+ccat \-\-list\-langs
+.fi
+.SH NOTES
+.B ccat
+follows GNU
+.BR cat (1)
+semantics where BSD
+.B cat
+differs:
+.B \-v
+escapes bytes at or above 0x80 with
+.B M\-
+notation;
+.B \-s
+and
+.B \-n
+state continues across file boundaries;
+.B \-E
+prints
+.B $
+only before an actual newline;
+.B \-b
+overrides
+.BR \-n ;
+.B \-E
+displays CRLF as
+.BR ^M$ ;
+line state
+.RB ( \-n ,
+.BR \-b ,
+.BR \-s ,
+and pending CR) continues across file boundaries; and a missing final newline is
+preserved.
+.SH "SEE ALSO"
+.BR cat (1),
+.BR less (1)

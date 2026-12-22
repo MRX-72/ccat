@@ -1,0 +1,40 @@
+#compdef ccat
+
+_ccat() {
+    local -a themes langs
+    themes=(${(f)"$(ccat --list-themes 2>/dev/null)"})
+    langs=(${(f)"$(ccat --list-langs 2>/dev/null | awk '{print $1}')"})
+
+    _arguments -s \
+        '(-A --show-all)'{-A,--show-all}'[equivalent to -vET]' \
+        '(-b --number-nonblank)'{-b,--number-nonblank}'[number nonempty output lines, overrides -n]' \
+        '-e[equivalent to -vE]' \
+        '(-E --show-ends)'{-E,--show-ends}'[display $ at end of each line]' \
+        '(-n --number)'{-n,--number}'[number all output lines]' \
+        '(-s --squeeze-blank)'{-s,--squeeze-blank}'[suppress repeated empty output lines]' \
+        '-t[equivalent to -vT]' \
+        '(-T --show-tabs)'{-T,--show-tabs}'[display TAB characters as ^I]' \
+        '-u[ignored]' \
+        '(-v --show-nonprinting)'{-v,--show-nonprinting}'[use ^ and M- notation, except for LFD and TAB]' \
+        '--color=[colorize output]:when:(auto always never)' \
+        '--no-color[same as --color=never]' \
+        '--theme=[select highlight theme]:theme:->themes' \
+        '--ansi256[use 256-color escapes instead of 24-bit]' \
+        '(--lang --language)'{--lang,--language}'=[force language]:language:->langs' \
+        '--list-themes[list available themes]' \
+        '--list-langs[list available languages]' \
+        '(-h --help)'{-h,--help}'[display help and exit]' \
+        '(-V --version)'{-V,--version}'[output version information and exit]' \
+        '*:file:_files'
+
+    case "$state" in
+        themes)
+            _describe 'theme' themes
+            ;;
+        langs)
+            _describe 'language' langs
+            ;;
+    esac
+}
+
+_ccat "$@"

@@ -1,0 +1,11 @@
+# TOML sample
+title = "ccat"
+
+[server]
+host = "127.0.0.1"
+port = 8080
+enabled = true
+
+[limits]
+max_connections = 100
+timeout = 2.5

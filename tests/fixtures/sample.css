@@ -1,0 +1,18 @@
+/* CSS sample */
+:root {
+  --accent: #ff79c6;
+}
+
+body {
+  margin: 0;
+  font-family: "Fira Code", monospace;
+  color: #f8f8f2;
+  background-color: rgb(40, 42, 54) !important;
+}
+
+@media (min-width: 768px) {
+  .title:hover {
+    color: #8be9fd;
+    transition: color 0.2s ease-in-out;
+  }
+}

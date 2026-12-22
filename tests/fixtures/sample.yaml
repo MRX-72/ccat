@@ -1,0 +1,13 @@
+# YAML sample
+name: ccat
+version: 0.1
+enabled: true
+items:
+  - name: alpha
+    count: 3
+  - name: beta
+    count: 7
+nested:
+  path: /usr/local/bin
+  note: "quoted value"
+  empty: null

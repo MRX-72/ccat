@@ -1,0 +1,10 @@
+{
+  "name": "ccat",
+  "version": 1,
+  "fast": true,
+  "keywords": ["cat", "highlight", "ansi"],
+  "meta": {
+    "stars": 42,
+    "license": null
+  }
+}
