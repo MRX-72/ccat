@@ -21,6 +21,8 @@ external dependencies.
 - [Build and test](#build-and-test)
 - [Project layout](#project-layout)
 - [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
@@ -251,7 +253,8 @@ bash tests/run.sh
 `bash tests/run.sh` runs 225 checks covering byte-exact plain passthrough,
 parity with system `cat`, GNU flag behavior, binary and long-line handling,
 chunk-boundary highlighting, parallel output invariance, ANSI stripping for
-every fixture and theme, language detection, and CLI errors.
+every fixture and theme, language detection, and CLI errors. GitHub Actions
+runs the suite on Linux and macOS, plus a sanitizer build on Linux.
 
 ## Project layout
 
@@ -270,6 +273,13 @@ every fixture and theme, language detection, and CLI errors.
 | `ccat.1` | Manual page |
 | `completions/` | Bash and zsh completions |
 | `install.sh` | Build and install helper |
+| `LICENSE` | MIT license |
+| `CONTRIBUTING.md` | Development setup and contribution guidelines |
+| `CODE_OF_CONDUCT.md` | Community behavior expectations |
+| `SECURITY.md` | Private vulnerability reporting |
+| `CHANGELOG.md` | Release history |
+| `.github/` | CI workflow, issue templates, pull request template |
+| `.editorconfig` | Shared editor formatting rules |
 
 Input flows through `mmap` or a chunk reader, optional parallel lexing,
 squeeze/number/transform handling, and the output writer. Each language is a
@@ -280,3 +290,14 @@ data entry in `src/lang.c`; each theme is a data entry in `src/theme.c`.
 - `man ccat` or `ccat.1` for the full manual
 - `ccat --help` for a command summary
 - `completions/ccat.bash` and `completions/_ccat` for shell completion
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for build and
+test commands, coding guidelines, and the pull request checklist. By
+participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
