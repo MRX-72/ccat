@@ -1,16 +1,9 @@
 # ccat
 
 `ccat` is a drop-in `cat` replacement with syntax highlighting for source code.
-It prints byte-exact output when color is off, detects languages from filenames
-and shebangs, and builds as a single C11 binary with no external dependencies.
-
-![C11](https://img.shields.io/badge/language-C11-blue)
-![POSIX](https://img.shields.io/badge/platform-POSIX-lightgrey)
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
-![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests](https://img.shields.io/badge/tests-225%20passing-brightgreen)
-
-**Tags:** `c` `c11` `cat` `cli` `command-line` `syntax-highlighting` `terminal` `unix` `posix` `developer-tools` `code-viewer` `shell`
+It runs on POSIX systems, prints byte-exact output when color is off, detects
+languages from filenames and shebangs, and builds as a single C11 binary with no
+external dependencies.
 
 ![cat compared with ccat](assets/cat-vs-ccat.png)
 
