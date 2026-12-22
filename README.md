@@ -1,9 +1,8 @@
 # ccat
 
 `ccat` is a drop-in `cat` replacement with syntax highlighting for source code.
-It prints files byte-for-byte like `cat` when color is off, detects languages
-from the filename or shebang, and builds as a single C11 binary with no external
-dependencies.
+It prints byte-exact output when color is off, detects languages from filenames
+and shebangs, and builds as a single C11 binary with no external dependencies.
 
 ![C11](https://img.shields.io/badge/language-C11-blue)
 ![POSIX](https://img.shields.io/badge/platform-POSIX-lightgrey)
@@ -12,6 +11,23 @@ dependencies.
 ![Tests](https://img.shields.io/badge/tests-225%20passing-brightgreen)
 
 **Tags:** `c` `c11` `cat` `cli` `command-line` `syntax-highlighting` `terminal` `unix` `posix` `developer-tools` `code-viewer` `shell`
+
+![cat compared with ccat](assets/cat-vs-ccat.png)
+
+*Same file, same terminal. Left: `cat`. Right: `ccat --theme dracula`.*
+
+## Contents
+
+- [Features](#features)
+- [Install](#install)
+- [Usage](#usage)
+- [Languages](#languages)
+- [Themes](#themes)
+- [Performance](#performance)
+- [Compatibility](#compatibility)
+- [Build and test](#build-and-test)
+- [Project layout](#project-layout)
+- [Documentation](#documentation)
 
 ## Features
 
@@ -167,8 +183,13 @@ or `--list-langs` to see every name and extension.
 
 ## Themes
 
-`default` (alias `ccat`), `monokai`, `dracula`, `gruvbox`, `nord`,
-`solarized-dark`, `solarized-light`, `github`, `catppuccin`, and `minimal`.
+![ccat themes](assets/themes.png)
+
+*Dracula, Gruvbox, Nord, and GitHub.*
+
+Available themes: `default` (alias `ccat`), `monokai`, `dracula`, `gruvbox`,
+`nord`, `solarized-dark`, `solarized-light`, `github`, `catppuccin`, and
+`minimal`.
 
 Use `--theme NAME` or `CCAT_THEME=NAME`, or `--list-themes` to print the list.
 
@@ -252,6 +273,7 @@ every fixture and theme, language detection, and CLI errors.
 | `src/text.c` | `-T` and `-v` byte transforms shared by plain and colored paths |
 | `src/writer.c` | Buffered file output, growable memory buffers, error handling |
 | `tests/run.sh` | Test suite and fixtures |
+| `assets/` | README screenshots |
 | `ccat.1` | Manual page |
 | `completions/` | Bash and zsh completions |
 | `install.sh` | Build and install helper |
