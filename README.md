@@ -254,7 +254,7 @@ bash tests/run.sh
 parity with system `cat`, GNU flag behavior, binary and long-line handling,
 chunk-boundary highlighting, parallel output invariance, ANSI stripping for
 every fixture and theme, language detection, and CLI errors. GitHub Actions
-runs the suite on Linux and macOS, plus a sanitizer build on Linux.
+runs the suite on Linux, plus a sanitizer build.
 
 ## Project layout
 

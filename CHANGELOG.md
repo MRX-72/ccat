@@ -21,5 +21,5 @@ The format follows Keep a Changelog, and versions use Semantic Versioning.
 - Manual page, bash and zsh completions, and `install.sh`.
 - MIT license, contribution guidelines, code of conduct, security policy, and
   issue templates.
-- GitHub Actions CI for Linux, macOS, and sanitizer builds.
+- GitHub Actions CI for Linux and sanitizer builds.
 - Test suite with 225 checks and sanitizer coverage.
