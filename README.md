@@ -1,9 +1,16 @@
 # ccat
 
-`ccat` is a drop-in `cat` replacement with syntax highlighting for source code.
-It runs on POSIX systems, prints byte-exact output when color is off, detects
-languages from filenames and shebangs, and builds as a single C11 binary with no
-external dependencies.
+**`cat` with syntax highlighting — drop-in, byte-exact, and fast.**
+
+`ccat` is a drop-in replacement for `cat` on POSIX systems. Point it at source
+code and it highlights the output in your terminal. Pipe it to a file or
+another program and it behaves exactly like `cat`: same bytes, same flags, no
+surprises. One C11 binary, zero external dependencies.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Language: C11](https://img.shields.io/badge/language-C11-555.svg)](#build-and-test)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-success.svg)](#requirements)
+[![CI](https://github.com/MRX-72/ccat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MRX-72/ccat/actions/workflows/ci.yml)
 
 ![cat compared with ccat](assets/cat-vs-ccat.png)
 
@@ -11,8 +18,9 @@ external dependencies.
 
 ## Contents
 
+- [Why ccat](#why-ccat)
+- [Quick start](#quick-start)
 - [Features](#features)
-- [Install](#install)
 - [Usage](#usage)
 - [Languages](#languages)
 - [Themes](#themes)
@@ -24,22 +32,51 @@ external dependencies.
 - [Contributing](#contributing)
 - [License](#license)
 
+## Why ccat
+
+- **Drop-in `cat`.** Every common `cat` option works, output is byte-exact
+  when color is off, and binary files pass through untouched.
+- **Readable at a glance.** 18 languages and 10 themes, with automatic
+  detection from extensions, filenames, and shebang lines.
+- **Fast on real files.** `mmap` for large regular files, parallel highlighting
+  for multi-megabyte sources, and a direct write path when color is off.
+- **Tiny and portable.** Plain C11 and POSIX only. No runtimes, no libraries,
+  no config files. Builds in seconds.
+- **Quietly reliable.** Color only turns on for a terminal, `NO_COLOR` is
+  respected, write errors are reported once, and appending a file to itself is
+  rejected.
+
+## Quick start
+
+```bash
+git clone https://github.com/MRX-72/ccat.git
+cd ccat
+./install.sh            # installs to ~/.local, no sudo needed
+ccat --version
+```
+
+Or build and run it straight from the checkout:
+
+```bash
+make
+./ccat src/highlight.c
+```
+
 ## Features
 
-- **Drop-in `cat` behavior.** Supports `-A -b -e -E -n -s -t -T -u -v`, long
-  options, `--`, multiple files, and `-` for stdin. Plain output is byte-exact,
-  including binary passthrough.
-- **Syntax highlighting.** 18 languages, detected by extension, exact filename
+- **Full `cat` compatibility.** Supports `-A -b -e -E -n -s -t -T -u -v`,
+  long options, `--`, multiple files, and `-` for stdin. Plain output is
+  byte-exact, including binary passthrough.
+- **Automatic language detection.** Matches by extension, exact filename
   (`Makefile`, `.bashrc`, `Gemfile`, and others), or shebang line.
-- **10 color themes.** Truecolor by default, with `--ansi256` for 256-color
-  terminals. `NO_COLOR` and `CCAT_THEME` are respected.
-- **Fast path for large files.** Large regular files are mapped with `mmap`;
-  files of 4 MiB and up are highlighted in parallel across line-aligned chunks.
-- **Small, portable source.** C11 and POSIX only, with separate modules for
-  languages, themes, highlighting, text transforms, output, and streaming.
-- **Reliable by default.** Color only turns on for a terminal, writes are
-  buffered, write errors are reported once, and appending a file to itself is
-  rejected.
+- **Terminal-aware color.** Truecolor by default, `--ansi256` for 256-color
+  terminals, and `--color=auto` so redirected output stays clean.
+- **Fast path for large files.** Regular files are mapped with `mmap`; files
+  of 4 MiB and up are highlighted in parallel across line-aligned chunks.
+- **Clean output transforms.** `-n`, `-b`, `-s`, `-E`, `-T`, and `-v` work
+  with or without syntax highlighting.
+- **Small, readable source.** Separate modules for languages, themes,
+  highlighting, text transforms, output, and streaming.
 
 ## Install
 
@@ -212,6 +249,8 @@ at about 3.5 GB/s of input on a 10-core Apple arm64 machine.
   buffers; output is streamed in order. If a multiline comment, string, or tag
   crosses a chunk boundary, remaining chunks fall back to sequential lexing with
   carried state.
+- Piped input that may be highlighted is checked for NUL bytes before any output
+  is written, so binary streams pass through byte-for-byte.
 - Common languages use a dedicated fast lexer with byte-class lookup tables and
   an inlined output pointer. CSS, YAML, TOML, Makefile, and SQL use generic lexer
   hooks.
@@ -250,7 +289,7 @@ make CFLAGS='-O1 -g -std=c11 -Wall -Wextra -Wpedantic -D_POSIX_C_SOURCE=200809L 
 bash tests/run.sh
 ```
 
-`bash tests/run.sh` runs 225 checks covering byte-exact plain passthrough,
+`bash tests/run.sh` runs 229 checks covering byte-exact plain passthrough,
 parity with system `cat`, GNU flag behavior, binary and long-line handling,
 chunk-boundary highlighting, parallel output invariance, ANSI stripping for
 every fixture and theme, language detection, and CLI errors. GitHub Actions
