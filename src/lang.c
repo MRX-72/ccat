@@ -279,7 +279,8 @@ static LangDef langs[] = {
         .shebangs = {"bash", "zsh", "ksh", "dash", "sh", NULL},
         .line_comment = "#",
         .keywords = sh_kw, .types = sh_ty, .constants = sh_co,
-        .backtick_string = true, .single_raw = true, .dollar_var = true,
+        .backtick_string = true, .single_raw = true, .multiline_quotes = true,
+        .dollar_var = true,
     },
     {
         .name = "java", .mode = LM_GENERIC,
@@ -294,7 +295,7 @@ static LangDef langs[] = {
         .shebangs = {"ruby", NULL},
         .line_comment = "#",
         .keywords = rb_kw, .types = rb_ty, .constants = rb_co,
-        .single_raw = true,
+        .single_raw = true, .multiline_quotes = true,
     },
     {
         .name = "html", .mode = LM_MARKUP,

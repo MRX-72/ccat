@@ -244,77 +244,6 @@ static int report_copy_error(const char *path, int rc, Writer *w, int read_errno
     return rc == -2 ? -1 : 0;
 }
 
-static int stream_highlight_bulk(StreamState *s, int fd, size_t first_n,
-                                 LexState *lex, const char *path) {
-    unsigned char *buf = s->io_buf;
-    size_t n = first_n;
-    bool oom = false;
-    bool read_err = false;
-    int read_errno = 0;
-    s->line_len = 0;
-
-    while (n > 0) {
-        size_t pos = 0;
-        if (s->line_len > 0) {
-            unsigned char *nl = memchr(buf, '\n', n);
-            if (!nl) {
-                if (!append_bytes(&s->line, &s->line_len, &s->line_cap, (const char *)buf, n)) {
-                    oom = true;
-                    break;
-                }
-                pos = n;
-            } else {
-                size_t seg = (size_t)(nl - buf) + 1;
-                if (!append_bytes(&s->line, &s->line_len, &s->line_cap, (const char *)buf, seg)) {
-                    oom = true;
-                    break;
-                }
-                lex_line(lex, s->line, s->line_len);
-                s->line_len = 0;
-                pos = seg;
-            }
-        }
-        if (!oom && pos < n) {
-            size_t cut = n;
-            while (cut > pos && buf[cut - 1] != '\n') cut--;
-            if (cut > pos) {
-                lex_line(lex, (const char *)(buf + pos), cut - pos);
-                pos = cut;
-            }
-            if (pos < n) {
-                if (!append_bytes(&s->line, &s->line_len, &s->line_cap,
-                                  (const char *)(buf + pos), n - pos)) {
-                    oom = true;
-                    break;
-                }
-            }
-        }
-        ssize_t got = read_retry(fd, buf, s->io_cap);
-        if (got < 0) {
-            read_err = true;
-            read_errno = errno;
-            break;
-        }
-        n = (size_t)got;
-    }
-
-    if (!oom && s->line_len > 0) {
-        lex_line(lex, s->line, s->line_len);
-        s->line_len = 0;
-    }
-    lex_end_line(lex);
-
-    if (oom) {
-        fprintf(stderr, "%s: out of memory\n", ccat_prog);
-        return -1;
-    }
-    if (read_err) {
-        fprintf(stderr, "%s: %s: %s\n", ccat_prog, path, strerror(read_errno));
-        return -1;
-    }
-    return 0;
-}
-
 typedef struct {
     const char *data;
     size_t len;
@@ -601,6 +530,56 @@ static int mapped_copy(Writer *w, const char *data, size_t len) {
     return 0;
 }
 
+/* Render a fully-buffered input. Used by both mmap and buffered streams. */
+static int process_buffer(StreamState *s, const char *data, size_t len,
+                          const Options *o, const LangDef *lang, bool highlight) {
+    bool transforms = o->number || o->number_nonblank || o->squeeze_blank ||
+                      o->show_ends || o->show_tabs || o->show_nonprinting;
+    if (!transforms && !highlight) {
+        return mapped_copy(s->out, data, len) == 0 ? 0 : -1;
+    }
+    if (highlight && !transforms && lang->mode != LM_MARKDOWN && !lang->make) {
+        int pr = stream_highlight_parallel(s, data, len, lang, o);
+        if (pr == 1) {
+            LexState lex;
+            lex_init(&lex, lang, s->theme, s->out, o);
+            lex_line(&lex, data, len);
+            lex_end_line(&lex);
+            return 0;
+        }
+        return pr < 0 ? -1 : 0;
+    }
+    Render r;
+    memset(&r, 0, sizeof r);
+    r.opt = o;
+    r.theme = s->theme;
+    r.out = s->out;
+    r.lang = lang;
+    r.color = s->theme->color;
+    r.lineno = s->lineno;
+    r.nl_state = s->nl_state;
+    r.pending_cr = s->pending_cr;
+    r.highlight = highlight;
+    if (highlight) lex_init(&r.lex, lang, s->theme, s->out, o);
+    size_t pos = 0;
+    while (pos < len) {
+        const char *nl = memchr(data + pos, '\n', len - pos);
+        if (nl) {
+            size_t seg = (size_t)(nl - (data + pos));
+            process_line(&r, data + pos, seg, true);
+            pos += seg + 1;
+        } else {
+            process_line(&r, data + pos, len - pos, false);
+            pos = len;
+        }
+    }
+    s->lineno = r.lineno;
+    s->nl_state = r.nl_state;
+    s->pending_cr = r.pending_cr;
+    s->line_len = 0;
+    return 0;
+}
+
 int stream_file(StreamState *s, const char *path) {
     bool is_stdin = strcmp(path, "-") == 0;
     int fd = is_stdin ? STDIN_FILENO : open(path, O_RDONLY);
@@ -640,61 +619,13 @@ int stream_file(StreamState *s, const char *path) {
         void *map = mmap(NULL, map_len, PROT_READ, MAP_PRIVATE, fd, 0);
         if (map != MAP_FAILED) {
             const char *data = (const char *)map;
-            int rc = 0;
-            if (!transforms && !s->theme->color) {
-                rc = mapped_copy(s->out, data, map_len);
-            } else {
-                size_t probe = map_len < IO_CHUNK ? map_len : IO_CHUNK;
-                const LangDef *lang = s->theme->color
-                    ? detect_lang(o, path, data, probe)
-                    : NULL;
-                bool binary = lang && mapped_has_nul(data, map_len);
-                bool highlight = lang && s->theme->color && !binary;
-                if (!transforms && !highlight) {
-                    rc = mapped_copy(s->out, data, map_len);
-                } else if (highlight && !transforms && lang->mode != LM_MARKDOWN && !lang->make) {
-                    int pr = stream_highlight_parallel(s, data, map_len, lang, o);
-                    if (pr == 1) {
-                        LexState lex;
-                        lex_init(&lex, lang, s->theme, s->out, o);
-                        lex_line(&lex, data, map_len);
-                        lex_end_line(&lex);
-                    } else if (pr < 0) {
-                        munmap(map, map_len);
-                        close(fd);
-                        return -1;
-                    }
-                } else {
-                    Render r;
-                    memset(&r, 0, sizeof r);
-                    r.opt = o;
-                    r.theme = s->theme;
-                    r.out = s->out;
-                    r.lang = lang;
-                    r.color = s->theme->color;
-                    r.lineno = s->lineno;
-                    r.nl_state = s->nl_state;
-                    r.pending_cr = s->pending_cr;
-                    r.highlight = highlight;
-                    if (highlight) lex_init(&r.lex, lang, s->theme, s->out, o);
-                    size_t pos = 0;
-                    while (pos < map_len) {
-                        const char *nl = memchr(data + pos, '\n', map_len - pos);
-                        if (nl) {
-                            size_t seg = (size_t)(nl - (data + pos));
-                            process_line(&r, data + pos, seg, true);
-                            pos += seg + 1;
-                        } else {
-                            process_line(&r, data + pos, map_len - pos, false);
-                            pos = map_len;
-                        }
-                    }
-                    s->lineno = r.lineno;
-                    s->nl_state = r.nl_state;
-                    s->pending_cr = r.pending_cr;
-                    s->line_len = 0;
-                }
-            }
+            size_t probe = map_len < IO_CHUNK ? map_len : IO_CHUNK;
+            const LangDef *lang = s->theme->color
+                ? detect_lang(o, path, data, probe)
+                : NULL;
+            bool binary = lang && mapped_has_nul(data, map_len);
+            bool highlight = lang && s->theme->color && !binary;
+            int rc = process_buffer(s, data, map_len, o, lang, highlight);
             munmap(map, map_len);
             close(fd);
             return rc == 0 ? 0 : -1;
@@ -730,24 +661,59 @@ int stream_file(StreamState *s, const char *path) {
     const LangDef *lang = s->theme->color
         ? detect_lang(o, path, (const char *)s->io_buf, (size_t)first)
         : NULL;
-    bool binary = false;
-    if (lang) binary = memchr(s->io_buf, 0, (size_t)first) != NULL;
-    bool highlight = lang && s->theme->color && !binary;
+    bool first_nul = lang && memchr(s->io_buf, 0, (size_t)first) != NULL;
+
+    /* Highlight candidates need the whole input to rule out binary data,
+     * matching the mmap path. Buffer it, then render from memory. */
+    if (lang && !first_nul) {
+        char *all = NULL;
+        size_t all_len = 0, all_cap = 0;
+        bool oom = false, read_err = false, binary = false;
+        int read_errno = 0;
+        if (first > 0) {
+            if (!append_bytes(&all, &all_len, &all_cap,
+                              (const char *)s->io_buf, (size_t)first)) {
+                oom = true;
+            }
+        }
+        while (!oom) {
+            ssize_t got = read_retry(fd, s->io_buf, s->io_cap);
+            if (got < 0) {
+                read_err = true;
+                read_errno = errno;
+                break;
+            }
+            if (got == 0) break;
+            if (memchr(s->io_buf, 0, (size_t)got)) binary = true;
+            if (!append_bytes(&all, &all_len, &all_cap,
+                              (const char *)s->io_buf, (size_t)got)) {
+                oom = true;
+                break;
+            }
+        }
+        if (!is_stdin) close(fd);
+        if (oom) {
+            free(all);
+            fprintf(stderr, "%s: out of memory\n", ccat_prog);
+            return -1;
+        }
+        if (read_err) {
+            free(all);
+            fprintf(stderr, "%s: %s: %s\n", ccat_prog, path, strerror(read_errno));
+            return -1;
+        }
+        int rc = process_buffer(s, all ? all : "", all_len, o, lang, !binary);
+        free(all);
+        return rc;
+    }
+
+    bool highlight = false;
 
     if (!transforms && !highlight) {
         int rc = raw_copy(s, fd, s->io_buf, (size_t)first);
         int err = errno;
         if (!is_stdin) close(fd);
         return report_copy_error(path, rc, s->out, err);
-    }
-
-    /* Fast path: highlighting only, no per-line cat transforms. */
-    if (highlight && !transforms && lang->mode != LM_MARKDOWN && !lang->make) {
-        LexState lex;
-        lex_init(&lex, lang, s->theme, s->out, o);
-        int rc = stream_highlight_bulk(s, fd, (size_t)first, &lex, path);
-        if (!is_stdin) close(fd);
-        return rc;
     }
 
     Render r;

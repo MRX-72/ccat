@@ -578,5 +578,22 @@ else
 fi
 grep -q "^mylink:" "$TMP/err" && ok || bad "argv[0] program name in errors"
 
+# 13. Binary detection covers the whole non-mmap stream, not just chunk one.
+perl -e 'print "int x = 1;\n" x 90000, "\0\1\2\n"' > "$TMP/latebin.c"
+"$BIN" --color=always --lang c < "$TMP/latebin.c" > "$TMP/out"
+cmp -s "$TMP/latebin.c" "$TMP/out" && ok || bad "late NUL in piped highlight is raw passthrough"
+
+# 14. Unterminated normal strings stop at end of line in every path.
+printf 'char *s = "oops\nint main() {}\n' > "$TMP/unterm.c"
+"$BIN" --color=always "$TMP/unterm.c" > "$TMP/col"
+grep -qF $'\x1b[0;38;2;229;192;123mint' "$TMP/col" && ok || bad "unterminated string bulk stops at EOL"
+"$BIN" --color=always -n "$TMP/unterm.c" > "$TMP/col"
+grep -qF $'\x1b[0;38;2;229;192;123mint' "$TMP/col" && ok || bad "unterminated string line mode stops at EOL"
+
+# 15. Multiline shell quotes keep string state in line mode too.
+printf "echo 'hello\nworld'\necho after\n" > "$TMP/multiline.sh"
+"$BIN" --color=always -n "$TMP/multiline.sh" > "$TMP/col"
+grep -qF $'\x1b[0;38;2;152;195;121mworld' "$TMP/col" && ok || bad "shell multiline single quote in line mode"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

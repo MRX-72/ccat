@@ -269,6 +269,7 @@ static void lex_string_cont(LexState *st, const char *p, size_t *ip, size_t n) {
     size_t i = *ip, start = i;
     char q = st->str_char;
     if (!st->str_triple && !st->str_raw && q != '`') {
+        bool multiline = st->lang && st->lang->multiline_quotes;
         while (i < n) {
             char c = p[i];
             if (c == q) {
@@ -284,11 +285,17 @@ static void lex_string_cont(LexState *st, const char *p, size_t *ip, size_t n) {
                 start = i;
                 continue;
             }
+            if (c == '\n' && !multiline) {
+                if (i > start) emit(st, TOK_STRING, p + start, i - start);
+                *ip = i;
+                st->str_char = 0;
+                return;
+            }
             i++;
         }
         if (i > start) emit(st, TOK_STRING, p + start, i - start);
         *ip = i;
-        st->str_char = 0;
+        if (!multiline) st->str_char = 0;
         return;
     }
     while (i < n) {
@@ -322,8 +329,7 @@ static void lex_string_cont(LexState *st, const char *p, size_t *ip, size_t n) {
     }
     if (i > start) emit(st, TOK_STRING, p + start, i - start);
     *ip = i;
-    /* Triple quotes and backticks continue on the next line. */
-    if (!st->str_triple && q != '`') st->str_char = 0;
+    /* Triple quotes, backticks, and raw single quotes continue on the next line. */
 }
 
 static CCAT_INLINE void open_string(LexState *st, const char *p, size_t *ip, char q, bool triple) {

@@ -80,6 +80,7 @@ typedef struct LangDef {
     bool backtick_raw;
     bool double_quotes_only;
     bool single_raw;
+    bool multiline_quotes;
     bool hash_preproc;
     bool dollar_var;
     bool css;
